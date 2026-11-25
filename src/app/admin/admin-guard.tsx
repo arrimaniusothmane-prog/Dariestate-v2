@@ -7,19 +7,13 @@ import { ShieldAlert } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { UserRole } from "@/types";
-
-const MAIN_ADMIN_EMAIL = "arrimaniusothmane@gmail.com";
-
-export function isMainAdminUser(role: UserRole | undefined, email: string | undefined) {
-  return role === UserRole.ADMIN && email?.trim().toLowerCase() === MAIN_ADMIN_EMAIL;
-}
 
 export function AdminGuard({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
   const router = useRouter();
 
-  const authorized = isMainAdminUser(user?.role, user?.email);
+  // L'appartenance au compte administrateur principal est déterminée côté serveur.
+  const authorized = Boolean(user?.isMainAdmin);
 
   useEffect(() => {
     if (!loading && !authorized) router.replace("/login");

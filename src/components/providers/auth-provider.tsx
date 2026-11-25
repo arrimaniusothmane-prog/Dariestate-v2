@@ -49,7 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const updateProfile = useCallback(
     async (updates: ProfileUpdates) => {
       if (!user) return null;
-      const updated = await authService.updateProfile(user.id, updates);
+      const updated = await authService.updateProfile(updates);
       if (updated) setUser(updated);
       return updated;
     },

@@ -49,13 +49,11 @@ export function Navbar() {
     { href: "/about", label: t("nav.apropos") },
   ];
 
-  const dashboardHref =
-    user?.role === UserRole.ADMIN &&
-    user.email.trim().toLowerCase() === "arrimaniusothmane@gmail.com"
-      ? "/admin"
-      : user?.role === UserRole.SELLER || user?.role === UserRole.AGENT
-      ? "/seller"
-      : "/buyer";
+  const dashboardHref = user?.isMainAdmin
+    ? "/admin"
+    : user?.role === UserRole.SELLER || user?.role === UserRole.AGENT
+    ? "/seller"
+    : "/buyer";
 
   return (
     <header

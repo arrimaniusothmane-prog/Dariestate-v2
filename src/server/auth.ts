@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { User, UserRole } from "../types";
+import { isAdminEmail } from "../lib/admin";
 import {
-  ADMIN_CONTROL_EMAIL,
   DEFAULT_PASSWORD,
   readUsers,
   writeUsers,
@@ -65,10 +65,7 @@ export async function getSessionUser(): Promise<ServerUser | null> {
 }
 
 export function isMainAdmin(user: ServerUser): boolean {
-  return (
-    user.role === UserRole.ADMIN &&
-    user.email.trim().toLowerCase() === ADMIN_CONTROL_EMAIL
-  );
+  return user.role === UserRole.ADMIN && isAdminEmail(user.email);
 }
 
 export async function requireAdmin(): Promise<ServerUser> {
@@ -140,7 +137,7 @@ function validateRegistration(input: RegisterInput): string | null {
   if (nameErr) return nameErr;
   const emailErr = emailError(input.email);
   if (emailErr) return emailErr;
-  if (input.email.trim().toLowerCase() === ADMIN_CONTROL_EMAIL)
+  if (isAdminEmail(input.email))
     return "Cette adresse email ne peut pas être utilisée.";
   const passwordErr = passwordError(input.password);
   if (passwordErr) return passwordErr;

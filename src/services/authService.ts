@@ -22,16 +22,6 @@ export interface ProfileUpdates {
   licenseNumber?: string;
 }
 
-export type ResetResult = { ok: false; error: string };
-
-export async function sendPasswordReset(_email: string): Promise<ResetResult> {
-  return {
-    ok: false,
-    error:
-      "La réinitialisation automatique n'est pas disponible. Contactez le support via /contact.",
-  };
-}
-
 export type LoginResult =
   | { ok: true; user: User }
   | { ok: false; error: string };
@@ -75,7 +65,6 @@ export async function getCurrentUser(): Promise<User | null> {
 }
 
 export async function updateProfile(
-  _userId: string,
   updates: ProfileUpdates
 ): Promise<User | null> {
   try {

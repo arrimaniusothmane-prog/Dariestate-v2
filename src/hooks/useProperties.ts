@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { Property, PropertyFilters } from "../types";
 import {
   getProperties as fetchProperties,
@@ -78,50 +79,49 @@ export function useSearchProperties(filters: PropertyFilters) {
     return () => {
       ignore = true;
     };
+    // La clé sérialisée évite de relancer la recherche à chaque rendu.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filtersKey]);
 
   return { properties, loading, error };
 }
 
+type FavoritesCache = { owner: string; ids: string[] };
+
 export function useFavorites(userIdArg?: string) {
   const { user } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
   const userId = userIdArg ?? user?.id;
-  const [favorites, setFavorites] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [cache, setCache] = useState<FavoritesCache | null>(null);
 
   useEffect(() => {
+    if (!userId) return;
     let ignore = false;
-    if (!userId) {
-      setFavorites([]);
-      setLoading(false);
-      return () => {
-        ignore = true;
-      };
-    }
-    setLoading(true);
-    fetchFavorites(userId)
+    fetchFavorites()
       .then((list) => {
-        if (!ignore) setFavorites(list);
+        if (!ignore) setCache({ owner: userId, ids: list });
       })
       .catch(() => {
-        if (!ignore) setFavorites([]);
-      })
-      .finally(() => {
-        if (!ignore) setLoading(false);
+        if (!ignore) setCache({ owner: userId, ids: [] });
       });
     return () => {
       ignore = true;
     };
   }, [userId]);
 
+  // Les favoris sont calculés à partir du cache : aucun état périmé
+  // n'est affiché lors d'un changement ou d'une déconnexion de compte.
+  const favorites = userId && cache?.owner === userId ? cache.ids : [];
+  const loading = Boolean(userId) && cache?.owner !== userId;
+
   const toggleFavorite = async (propertyId: string) => {
     if (!userId) {
-      window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
+      router.push(`/login?next=${encodeURIComponent(pathname || "/")}`);
       return;
     }
-    const updated = await toggleFav(userId, propertyId);
-    setFavorites(updated);
+    const updated = await toggleFav(propertyId);
+    setCache({ owner: userId, ids: updated });
   };
 
   return { favorites, toggleFavorite, loading };

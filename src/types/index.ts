@@ -70,6 +70,8 @@ export interface User {
   bio?: string;
   location?: string;
   licenseNumber?: string;
+  /** Compte administrateur principal, calculé côté serveur (voir lib/admin). */
+  isMainAdmin?: boolean;
 }
 
 export interface PropertyImage {

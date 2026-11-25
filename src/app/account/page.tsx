@@ -43,7 +43,6 @@ const adminCard = {
 };
 
 const profileHrefByRole: Record<string, string> = {
-  ADMIN: "/admin/profile",
   SELLER: "/seller/profile",
   AGENT: "/seller/profile",
   BUYER: "/buyer/profile",
@@ -61,7 +60,7 @@ export default function AccountPage() {
     if (!user) return;
     let ignore = false;
     Promise.all([
-      getFavorites(user.id).catch(() => [] as string[]),
+      getFavorites().catch(() => [] as string[]),
       getOffers().catch(() => [] as { buyerId?: string }[]),
     ]).then(([favorites, offers]) => {
       if (ignore) return;
@@ -81,7 +80,7 @@ export default function AccountPage() {
   };
 
   const cards =
-    user?.role === "ADMIN"
+    user?.isMainAdmin
       ? [...accessCards, adminCard]
       : user?.role === "SELLER" || user?.role === "AGENT"
         ? [...accessCards]
@@ -174,7 +173,11 @@ export default function AccountPage() {
             })}
 
             <Link
-              href={profileHrefByRole[user.role] ?? "/buyer/profile"}
+              href={
+                user.isMainAdmin
+                  ? "/admin/profile"
+                  : (profileHrefByRole[user.role] ?? "/buyer/profile")
+              }
               className="group h-full"
             >
               <div className="flex h-full flex-col rounded-2xl border border-border/60 bg-card p-6 transition-colors duration-300 hover:border-gold/40 hover:shadow-md">

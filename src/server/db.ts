@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import path from "path";
 import { User, UserRole } from "../types";
 import { mockUsers } from "../data/properties";
+import { isAdminEmail } from "../lib/admin";
 import { hashPassword } from "./password";
 
 const FALLBACK_DEFAULT_PASSWORD = "demo1234";
@@ -11,17 +12,18 @@ export const DEFAULT_PASSWORD =
   process.env.DARESTATE_DEFAULT_PASSWORD ?? FALLBACK_DEFAULT_PASSWORD;
 export const ADMIN_CONTROL_PASSWORD =
   process.env.DARESTATE_ADMIN_PASSWORD ?? FALLBACK_ADMIN_PASSWORD;
-export const ADMIN_CONTROL_EMAIL = (
-  process.env.DARESTATE_ADMIN_EMAIL ?? "arrimaniusothmane@gmail.com"
-)
-  .trim()
-  .toLowerCase();
+
+let adminPasswordWarningShown = false;
 
 if (
   process.env.NODE_ENV === "production" &&
+  // Les workers de build n'ont pas besoin du rappel : il sera affiché au démarrage serveur.
+  process.env.NEXT_PHASE !== "phase-production-build" &&
+  !adminPasswordWarningShown &&
   (!process.env.DARESTATE_ADMIN_PASSWORD ||
     ADMIN_CONTROL_PASSWORD === FALLBACK_ADMIN_PASSWORD)
 ) {
+  adminPasswordWarningShown = true;
   console.warn(
     "[DarEstate] DARESTATE_ADMIN_PASSWORD non défini ou égal au mot de passe par défaut. Changez-le en production."
   );
@@ -90,9 +92,7 @@ function seed(): ServerUser[] {
     ...u,
     status: u.status ?? "ACTIF",
     password: hashPassword(
-      u.email.trim().toLowerCase() === ADMIN_CONTROL_EMAIL
-        ? ADMIN_CONTROL_PASSWORD
-        : DEFAULT_PASSWORD
+      isAdminEmail(u.email) ? ADMIN_CONTROL_PASSWORD : DEFAULT_PASSWORD
     ),
   }));
   return [
@@ -130,7 +130,10 @@ export function writeUsers(users: ServerUser[]): void {
 export function toPublicUser(user: ServerUser): User {
   const { password: _password, ...safe } = user;
   void _password;
-  return safe;
+  return {
+    ...safe,
+    isMainAdmin: user.role === UserRole.ADMIN && isAdminEmail(user.email),
+  };
 }
 
 export function findUserByEmail(email: string): ServerUser | undefined {

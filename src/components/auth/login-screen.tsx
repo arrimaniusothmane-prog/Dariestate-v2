@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -24,6 +24,32 @@ const HERO_IMAGE = media.heroLogin;
 const REMEMBERED_EMAIL_KEY = "darestimate:login-email";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+const noopSubscribe = () => () => {};
+
+function readRememberedEmail(): string | null {
+  try {
+    return window.localStorage.getItem(REMEMBERED_EMAIL_KEY);
+  } catch {
+    // Storage indisponible (mode privé) — ignore.
+    return null;
+  }
+}
+
+const serverRememberedEmail = () => null;
+
+/** N'accepte que les chemins internes, pour éviter une redirection ouverte. */
+function safeNextPath(value: string | null): string | null {
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\"))
+    return null;
+  try {
+    const url = new URL(value, window.location.origin);
+    if (url.origin !== window.location.origin) return null;
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return null;
+  }
+}
 
 interface FieldErrors {
   email?: string;
@@ -49,25 +75,23 @@ export function LoginScreen() {
   const { login } = useAuth();
   const { t } = useI18n();
 
-  const [email, setEmail] = useState("");
+  // L'email mémorisé vient du stockage local via useSyncExternalStore :
+  // aucun setState synchrone dans un effet, et aucun décalage SSR/hydratation.
+  const rememberedEmail = useSyncExternalStore(
+    noopSubscribe,
+    readRememberedEmail,
+    serverRememberedEmail
+  );
+  const [emailDraft, setEmailDraft] = useState<string | null>(null);
+  const [rememberMeOverride, setRememberMeOverride] = useState<boolean | null>(null);
+  const email = emailDraft ?? rememberedEmail ?? "";
+  const rememberMe = rememberMeOverride ?? Boolean(rememberedEmail);
+
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(REMEMBERED_EMAIL_KEY);
-      if (saved) {
-        setEmail(saved);
-        setRememberMe(true);
-      }
-    } catch {
-      // storage unavailable (private mode) — ignore
-    }
-  }, []);
 
   const clearFieldError = (field: keyof FieldErrors) =>
     setFieldErrors((prev) => {
@@ -77,7 +101,7 @@ export function LoginScreen() {
       return next;
     });
 
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (loading) return;
 
@@ -110,22 +134,14 @@ export function LoginScreen() {
     }
 
     const user = result.user;
-    const nextParam = searchParams.get("next");
-    const safeNext =
-      nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
-        ? nextParam
-        : null;
+    const safeNext = safeNextPath(searchParams.get("next"));
 
     if (safeNext) {
       router.push(safeNext);
       return;
     }
 
-    const isMainAdmin =
-      user.role === "ADMIN" &&
-      user.email.trim().toLowerCase() === "arrimaniusothmane@gmail.com";
-
-    if (isMainAdmin) router.push("/admin");
+    if (user.isMainAdmin) router.push("/admin");
     else if (user.role === "SELLER" || user.role === "AGENT")
       router.push("/seller");
     else router.push("/buyer");
@@ -267,7 +283,7 @@ export function LoginScreen() {
                         }`}
                         value={email}
                         onChange={(event) => {
-                          setEmail(event.target.value);
+                          setEmailDraft(event.target.value);
                           clearFieldError("email");
                         }}
                         disabled={loading}
@@ -355,7 +371,9 @@ export function LoginScreen() {
                       type="checkbox"
                       className={styles.checkboxInput}
                       checked={rememberMe}
-                      onChange={(event) => setRememberMe(event.target.checked)}
+                      onChange={(event) =>
+                        setRememberMeOverride(event.target.checked)
+                      }
                       disabled={loading}
                     />
                     <span className={styles.checkbox} aria-hidden="true">

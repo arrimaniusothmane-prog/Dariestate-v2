@@ -208,17 +208,14 @@ export async function sendCounterOffer(
   return res.json();
 }
 
-export async function getFavorites(_userId?: string): Promise<string[]> {
+export async function getFavorites(): Promise<string[]> {
   const res = await fetch("/api/favorites", { credentials: "include" });
   if (res.status === 401) return [];
   if (!res.ok) throw new Error("Impossible de charger les favoris.");
   return res.json();
 }
 
-export async function toggleFavorite(
-  _userId: string,
-  propertyId: string
-): Promise<string[]> {
+export async function toggleFavorite(propertyId: string): Promise<string[]> {
   const res = await fetch("/api/favorites", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
