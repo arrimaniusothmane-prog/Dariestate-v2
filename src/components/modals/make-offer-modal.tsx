@@ -7,6 +7,7 @@ import { createOfferRequest } from "@/services/leadService";
 import { useAuth } from "@/components/providers/auth-provider";
 import { createDemande } from "@/services/demandeService";
 import { DemandeType } from "@/types";
+import { openWhatsApp } from "@/lib/whatsapp";
 import { formatPrice } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -74,6 +75,19 @@ export function MakeOfferModal({
         phone: user?.phone ?? "",
         email: user?.email ?? "",
       });
+      openWhatsApp(
+        [
+          "Bonjour DarEstimate,",
+          "",
+          `Nouvelle offre pour le bien : ${property.title}`,
+          `Référence bien : ${property.id}`,
+          `Nom : ${user?.name ?? "Acheteur"}`,
+          `Téléphone : ${user?.phone ?? "Non renseigné"}`,
+          `Email : ${user?.email ?? "Non renseigné"}`,
+          `Prix proposé : ${price.toLocaleString("fr-FR")} MAD`,
+          `Message : ${form.message || "Aucun message"}`,
+        ].join("\n")
+      );
       setSubmitted(true);
     } catch (err) {
       setError(

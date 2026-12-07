@@ -7,6 +7,7 @@ export type Dictionary = {
 export const translations: Record<Locale, Dictionary> = {
   fr: {
     nav: {
+      accueil: 'Accueil',
       acheter: 'Acheter',
       vendre: 'Vendre',
       investir: 'Investir',
@@ -19,6 +20,7 @@ export const translations: Record<Locale, Dictionary> = {
       recherche: 'Recherche',
       favoris: 'Favoris',
       compte: 'Mon Compte',
+      dashboard: 'Tableau de bord',
     },
     hero: {
       title: 'Trouvez un bien qui vaut la peine d\'être appelé maison.',
@@ -232,6 +234,7 @@ export const translations: Record<Locale, Dictionary> = {
 
   ar: {
     nav: {
+      accueil: 'الرئيسية',
       acheter: 'شراء',
       vendre: 'بيع',
       investir: 'استثمار',
@@ -244,6 +247,7 @@ export const translations: Record<Locale, Dictionary> = {
       recherche: 'بحث',
       favoris: 'المفضلة',
       compte: 'حسابي',
+      dashboard: 'لوحة التحكم',
     },
     hero: {
       title: 'ابحث عن مكان يستحق أن تسميه منزلاً.',
@@ -457,6 +461,7 @@ export const translations: Record<Locale, Dictionary> = {
 
   en: {
     nav: {
+      accueil: 'Home',
       acheter: 'Buy',
       vendre: 'Sell',
       investir: 'Invest',
@@ -469,6 +474,7 @@ export const translations: Record<Locale, Dictionary> = {
       recherche: 'Search',
       favoris: 'Favorites',
       compte: 'My Account',
+      dashboard: 'Dashboard',
     },
     hero: {
       title: 'Find a place worth calling home.',

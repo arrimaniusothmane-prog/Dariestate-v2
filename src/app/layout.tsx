@@ -8,6 +8,8 @@ import { MobileNav } from "@/components/layout/mobile-nav";
 import { SiteFooter, SiteHeader } from "@/components/layout/site-chrome";
 import { organizationJsonLd, siteUrl } from "@/lib/seo";
 
+const LOCALE_INIT_SCRIPT = `(function(){try{var l=localStorage.getItem("darestate.locale");if(l==="ar"||l==="en"||l==="fr"){document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr";}}catch(e){}})();`;
+
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-sans",
@@ -100,8 +102,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="fr"
       dir="ltr"
       className={`${inter.variable} ${manrope.variable} ${playfair.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
+        <script dangerouslySetInnerHTML={{ __html: LOCALE_INIT_SCRIPT }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

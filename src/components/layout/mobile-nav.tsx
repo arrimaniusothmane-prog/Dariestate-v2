@@ -4,21 +4,29 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { HardHat, Heart, Search, UserRound } from "lucide-react";
 import { BrandMark } from "@/components/brand/logo";
+import { useI18n } from "@/components/providers/i18n-provider";
 import { cn } from "@/lib/utils";
+
+const MOBILE_NAV_LABEL: Record<string, string> = {
+  fr: "Navigation mobile",
+  ar: "التنقل",
+  en: "Mobile navigation",
+};
 
 export function MobileNav() {
   const pathname = usePathname();
+  const { t, locale } = useI18n();
 
   const items = [
-    { href: "/", label: "Accueil", kind: "brand" as const },
-    { href: "/properties", label: "Recherche", kind: "icon" as const, Icon: Search },
-    { href: "/construction", label: "Travaux", kind: "icon" as const, Icon: HardHat },
-    { href: "/favorites", label: "Favoris", kind: "icon" as const, Icon: Heart },
-    { href: "/account", label: "Compte", kind: "icon" as const, Icon: UserRound },
+    { href: "/", label: t("nav.accueil"), kind: "brand" as const },
+    { href: "/properties", label: t("nav.recherche"), kind: "icon" as const, Icon: Search },
+    { href: "/construction", label: t("nav.travaux"), kind: "icon" as const, Icon: HardHat },
+    { href: "/favorites", label: t("nav.favoris"), kind: "icon" as const, Icon: Heart },
+    { href: "/account", label: t("nav.compte"), kind: "icon" as const, Icon: UserRound },
   ];
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 md:hidden" aria-label="Navigation mobile">
+    <nav className="fixed inset-x-0 bottom-0 z-40 md:hidden" aria-label={MOBILE_NAV_LABEL[locale] ?? MOBILE_NAV_LABEL.fr}>
       <div className="glass border-t border-border/60 pb-[env(safe-area-inset-bottom)]">
         <div className="grid h-16 grid-cols-5">
           {items.map((item) => {

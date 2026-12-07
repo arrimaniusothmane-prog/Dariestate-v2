@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { UserRole } from "@/types";
 import { useAuth } from "@/components/providers/auth-provider";
+import { useI18n } from "@/components/providers/i18n-provider";
 import { DashboardHeader } from "@/components/dashboard/dashboard-shell";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -152,6 +153,7 @@ const DEFAULT_ON: Record<string, boolean> = {
 
 export function ProfileSettings() {
   const { user, updateProfile } = useAuth();
+  const { locale, setLocale } = useI18n();
 
   const role: UserRole = user?.role ?? UserRole.BUYER;
   const isProfessional =
@@ -166,7 +168,6 @@ export function ProfileSettings() {
   const [license, setLicense] = useState(user?.licenseNumber ?? "");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [language, setLanguage] = useState("fr");
   const [syncedFor, setSyncedFor] = useState<string | null>(null);
 
   if (user && syncedFor !== user.id) {
@@ -476,7 +477,12 @@ export function ProfileSettings() {
               <Label htmlFor="settings-language" className="text-sm">
                 Langue d&apos;affichage
               </Label>
-              <Select value={language} onValueChange={(value) => setLanguage(value ?? "fr")}>
+              <Select
+                value={locale}
+                onValueChange={(value) =>
+                  setLocale(value === "ar" || value === "en" ? value : "fr")
+                }
+              >
                 <SelectTrigger
                   id="settings-language"
                   className="mt-2"

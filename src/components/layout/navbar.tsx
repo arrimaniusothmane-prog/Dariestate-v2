@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Globe, LogOut, Plus, User as UserIcon } from "lucide-react";
+import { Check, Globe, LogOut, Plus, User as UserIcon } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { BrandLogo } from "@/components/brand/logo";
@@ -23,8 +23,14 @@ import { UserRole } from "@/types";
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const { user, logout } = useAuth();
-  const { t } = useI18n();
+  const { t, locale, setLocale } = useI18n();
   const pathname = usePathname();
+
+  const languages = [
+    { code: "fr", short: "FR", label: "Français" },
+    { code: "ar", short: "AR", label: "العربية" },
+    { code: "en", short: "EN", label: "English" },
+  ] as const;
 
   const onHero =
     pathname === "/" ||
@@ -95,19 +101,38 @@ export function Navbar() {
 
         {/* Right side */}
         <div className="flex items-center gap-2">
-          {/* Language indicator — FR only until i18n is wired */}
-          <span
-            className={cn(
-              "inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium",
-              onHero && !scrolled
-                ? "text-white/85"
-                : "text-muted-foreground"
-            )}
-            title="Interface en français"
-          >
-            <Globe className="size-4" />
-            FR
-          </span>
+          {/* Language switcher */}
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <button
+                  type="button"
+                  aria-label="Changer de langue / Change language"
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors",
+                    onHero && !scrolled
+                      ? "text-white/85 hover:bg-white/10 hover:text-white"
+                      : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                  )}
+                />
+              }
+            >
+              <Globe className="size-4" />
+              {locale.toUpperCase()}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-40">
+              {languages.map((language) => (
+                <DropdownMenuItem
+                  key={language.code}
+                  onClick={() => setLocale(language.code)}
+                  className="justify-between"
+                >
+                  <span>{language.label}</span>
+                  {locale === language.code && <Check className="size-4" />}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
 
           {user ? (
             <DropdownMenu>
@@ -138,10 +163,10 @@ export function Navbar() {
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem render={<Link href={dashboardHref} />}>
-                    Tableau de bord
+                    {t("nav.dashboard")}
                   </DropdownMenuItem>
                   <DropdownMenuItem render={<Link href="/favorites" />}>
-                    Mes favoris
+                    {t("nav.favoris")}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => logout()} className="text-destructive">

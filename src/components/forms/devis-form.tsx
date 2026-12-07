@@ -25,6 +25,7 @@ import {
 import { cn } from "@/lib/utils";
 import { createDemande } from "@/services/demandeService";
 import { DemandeType } from "@/types";
+import { openWhatsApp } from "@/lib/whatsapp";
 
 const projectTypes = [
   { value: "CONSTRUCTION", label: "Construction" },
@@ -103,6 +104,22 @@ function DevisFormInner() {
         phone,
         data: { ville, bien, surface, budget, typeProjet: type, files: String(files.length) },
       });
+      openWhatsApp(
+        [
+          "Bonjour DarEstimate,",
+          "",
+          "Nouvelle demande de devis :",
+          `Nom : ${name}`,
+          `Téléphone : ${phone || "Non renseigné"}`,
+          `Email : ${email || "Non renseigné"}`,
+          `Type de projet : ${type || "Non renseigné"}`,
+          `Ville : ${ville || "Non renseignée"}`,
+          `Type de bien : ${bien || "Non renseigné"}`,
+          `Surface : ${surface ? `${surface} m²` : "Non renseignée"}`,
+          `Budget : ${budget || "Non renseigné"}`,
+          `Description : ${description}`,
+        ].join("\n")
+      );
       setSubmitted(true);
     } catch (err) {
       setError(

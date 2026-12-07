@@ -18,7 +18,8 @@ import { publicUsers } from "@/data/properties";
 import { UserRole } from "@/types";
 import { formatPrice, formatDate, cn } from "@/lib/utils";
 import { listDemandes } from "@/services/demandeService";
-import { DemandeStatus } from "@/types";
+import { DemandeStatus, type Demande } from "@/types";
+import { demandeStatusBadge, demandeStatusLabel, demandeTypeBadge, demandeTypeLabel } from "@/lib/labels";
 
 const growthData = [12, 18, 15, 22, 19, 26, 31, 28, 34, 39, 44, 49];
 
@@ -48,7 +49,7 @@ function userName(id: string) {
 export default function AdminOverviewPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [demandesCount, setDemandesCount] = useState(0);
+  const [demandes, setDemandes] = useState<Demande[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -60,9 +61,19 @@ export default function AdminOverviewPage() {
       .catch(() => {})
       .finally(() => setLoading(false));
     listDemandes()
-      .then((d) => setDemandesCount(d.filter((x) => x.status === DemandeStatus.NOUVELLE).length))
+      .then((d) =>
+        setDemandes(
+          [...d].sort(
+            (a, b) =>
+              new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          )
+        )
+      )
       .catch(() => {});
   }, []);
+
+  const demandesCount = demandes.filter((x) => x.status === DemandeStatus.NOUVELLE).length;
+  const recentDemandes = demandes.slice(0, 6);
 
   const maxGrowth = Math.max(...growthData);
   const maxCommission = Math.max(...commissionData.map((c) => c.value));
@@ -86,7 +97,9 @@ export default function AdminOverviewPage() {
         <StatCard icon={LayoutDashboard} label="Total utilisateurs" value={chartValue ?? stats?.totalUsers ?? 0} />
         <StatCard icon={Building2} label="Biens actifs" value={chartValue ?? stats?.activeProperties ?? 0} />
         <StatCard icon={Sparkles} label="Nouveaux biens" value={chartValue ?? stats?.newProperties ?? 0} />
-        <StatCard icon={Mail} label="Demandes en attente" value={demandesCount} accent />
+        <Link href="/admin/demands" className="block transition-transform hover:-translate-y-0.5">
+          <StatCard icon={Mail} label="Demandes en attente" value={demandesCount} accent />
+        </Link>
         <StatCard icon={Inbox} label="Total leads" value={chartValue ?? stats?.totalLeads ?? 0} />
         <StatCard icon={CalendarCheck2} label="Visites" value={chartValue ?? stats?.visits ?? 0} />
         <StatCard icon={FileCheck} label="Offres" value={chartValue ?? stats?.offers ?? 0} />
@@ -315,6 +328,68 @@ export default function AdminOverviewPage() {
           </p>
         </section>
       </div>
+
+      {/* Recent demandes */}
+      <section className="mt-10 rounded-2xl border border-border/60 bg-card p-6 shadow-sm">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="font-display text-lg font-semibold">Demandes récentes</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              Dernières demandes clients reçues sur la plateforme.
+            </p>
+          </div>
+          <Link href="/admin/demands" className="text-sm font-medium text-gold hover:underline">
+            Voir tout
+          </Link>
+        </div>
+
+        {recentDemandes.length === 0 ? (
+          <div className="mt-6 rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
+            Aucune demande pour le moment.
+          </div>
+        ) : (
+          <div className="mt-5 overflow-x-auto">
+            <table className="w-full min-w-[720px] text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
+                  <th className="pb-3 font-medium">Type</th>
+                  <th className="pb-3 font-medium">Client</th>
+                  <th className="pb-3 font-medium">Demande</th>
+                  <th className="pb-3 font-medium">Date</th>
+                  <th className="pb-3 font-medium">Statut</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recentDemandes.map((demande) => (
+                  <tr key={demande.id} className="border-b border-border/60 last:border-0">
+                    <td className="py-3 pr-4">
+                      <span className={cn("inline-flex rounded-full border px-2.5 py-1 text-xs font-medium", demandeTypeBadge[demande.type])}>
+                        {demandeTypeLabel[demande.type]}
+                      </span>
+                    </td>
+                    <td className="py-3 pr-4">
+                      <p className="font-medium text-foreground">{demande.name || "—"}</p>
+                      <p className="text-xs text-muted-foreground">{demande.phone || demande.email || "—"}</p>
+                    </td>
+                    <td className="py-3 pr-4">
+                      <p className="line-clamp-1 max-w-[260px] font-medium text-foreground">{demande.title}</p>
+                      {demande.message && (
+                        <p className="mt-0.5 line-clamp-1 max-w-[260px] text-xs text-muted-foreground">{demande.message}</p>
+                      )}
+                    </td>
+                    <td className="py-3 pr-4 text-muted-foreground">{formatDate(demande.createdAt)}</td>
+                    <td className="py-3">
+                      <span className={cn("inline-flex rounded-full border px-2.5 py-1 text-xs font-medium", demandeStatusBadge[demande.status])}>
+                        {demandeStatusLabel[demande.status]}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       {/* Latest transactions */}
       <section className="mt-10 rounded-2xl border border-border/60 bg-card p-6 shadow-sm">

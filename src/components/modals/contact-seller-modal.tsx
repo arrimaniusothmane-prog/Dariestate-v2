@@ -8,6 +8,7 @@ import { createLead, createVisitRequest } from "@/services/leadService";
 import { useAuth } from "@/components/providers/auth-provider";
 import { createDemande } from "@/services/demandeService";
 import { DemandeType } from "@/types";
+import { openWhatsApp } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -84,6 +85,19 @@ export function ContactSellerModal({
           email: form.email,
         });
       }
+      openWhatsApp(
+        [
+          "Bonjour DarEstimate,",
+          "",
+          `Nouvelle demande de contact pour le bien : ${property.title}`,
+          `Référence bien : ${property.id}`,
+          `Nom : ${form.name}`,
+          `Téléphone : ${form.phone || "Non renseigné"}`,
+          `Email : ${form.email || "Non renseigné"}`,
+          `Demande de visite : ${form.requestVisit ? "Oui" : "Non"}`,
+          `Message : ${form.message}`,
+        ].join("\n")
+      );
       setSubmitted(true);
     } catch (err) {
       setError(

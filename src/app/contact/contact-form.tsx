@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   ArrowRight,
   Loader2,
+  Phone,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,8 +25,15 @@ import {
 import Link from "next/link";
 import { createDemande } from "@/services/demandeService";
 import { DemandeType } from "@/types";
+import { openWhatsApp, WHATSAPP_NUMBER_DISPLAY, buildWhatsAppUrl } from "@/lib/whatsapp";
 
 const contactCards = [
+  {
+    icon: Phone,
+    title: "WhatsApp",
+    lines: [WHATSAPP_NUMBER_DISPLAY],
+    href: buildWhatsAppUrl("Bonjour DarEstimate, j'aimerais avoir plus d'informations."),
+  },
   {
     icon: Mail,
     title: "Email",
@@ -85,6 +93,18 @@ export function ContactForm() {
         phone: form.telephone,
         data: { sujet: form.sujet },
       });
+      openWhatsApp(
+        [
+          "Bonjour DarEstimate,",
+          "",
+          "Nouvelle demande de contact :",
+          `Nom : ${form.nom}`,
+          `Téléphone : ${form.telephone || "Non renseigné"}`,
+          `Email : ${form.email || "Non renseigné"}`,
+          `Sujet : ${form.sujet || "Contact général"}`,
+          `Message : ${form.message}`,
+        ].join("\n")
+      );
       setSubmitted(true);
     } catch (err) {
       setError(
@@ -130,11 +150,8 @@ export function ContactForm() {
           <div className="space-y-4">
             {contactCards.map((card) => {
               const Icon = card.icon;
-              return (
-                <div
-                  key={card.title}
-                  className="flex items-start gap-4 rounded-2xl border border-border/60 bg-card p-5"
-                >
+              const content = (
+                <>
                   <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-gold/15 text-gold">
                     <Icon className="size-6" />
                   </div>
@@ -151,6 +168,24 @@ export function ContactForm() {
                       </p>
                     ))}
                   </div>
+                </>
+              );
+
+              const className =
+                "flex items-start gap-4 rounded-2xl border border-border/60 bg-card p-5";
+              return "href" in card && card.href ? (
+                <a
+                  key={card.title}
+                  href={card.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`${className} transition-colors hover:border-gold/40 hover:bg-sand/40`}
+                >
+                  {content}
+                </a>
+              ) : (
+                <div key={card.title} className={className}>
+                  {content}
                 </div>
               );
             })}

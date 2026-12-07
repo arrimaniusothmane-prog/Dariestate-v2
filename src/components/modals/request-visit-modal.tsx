@@ -8,6 +8,7 @@ import { createVisitRequest } from "@/services/leadService";
 import { useAuth } from "@/components/providers/auth-provider";
 import { createDemande } from "@/services/demandeService";
 import { DemandeType } from "@/types";
+import { openWhatsApp } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -79,6 +80,20 @@ export function RequestVisitModal({
         time: form.time,
         numberOfVisitors: Math.max(1, Number(form.visitors) || 1),
       });
+      openWhatsApp(
+        [
+          "Bonjour DarEstimate,",
+          "",
+          `Nouvelle demande de visite pour le bien : ${property.title}`,
+          `Référence bien : ${property.id}`,
+          `Nom : ${user?.name ?? "Acheteur"}`,
+          `Téléphone : ${form.phone || "Non renseigné"}`,
+          `Email : ${user?.email ?? "Non renseigné"}`,
+          `Date souhaitée : ${form.date} à ${form.time}`,
+          `Nombre de visiteurs : ${form.visitors}`,
+          `Message : ${form.message || "Aucun message"}`,
+        ].join("\n")
+      );
       setSubmitted(true);
     } catch (err) {
       setError(
