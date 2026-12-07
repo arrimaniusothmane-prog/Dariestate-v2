@@ -503,8 +503,11 @@ function Toggle({
   icon?: LucideIcon;
 }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-3">
-      <span className="flex items-center gap-2.5 text-sm">
+    <label
+      className="flex cursor-pointer select-none items-center justify-between gap-3"
+      onClick={() => onChange(!checked)}
+    >
+      <span className="flex min-w-0 items-center gap-2.5 text-sm">
         {Icon && (
           <Icon
             className={cn(
@@ -513,22 +516,28 @@ function Toggle({
             )}
           />
         )}
-        {label}
+        <span className="truncate">{label}</span>
       </span>
       <button
         type="button"
-        onClick={() => onChange(!checked)}
-        className={cn(
-          "relative h-6 w-11 shrink-0 rounded-full transition-colors",
-          checked ? "bg-gold" : "bg-muted"
-        )}
         role="switch"
         aria-checked={checked}
+        aria-label={label}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          onChange(!checked);
+        }}
+        className={cn(
+          "relative inline-flex h-6 w-11 shrink-0 box-border cursor-pointer items-center rounded-full border-0 p-0 transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/40 focus-visible:ring-offset-2",
+          checked ? "bg-gold" : "bg-muted"
+        )}
       >
         <span
+          aria-hidden="true"
           className={cn(
-            "absolute top-0.5 size-5 rounded-full bg-white shadow-sm transition-transform",
-            checked ? "translate-x-[22px]" : "translate-x-0.5"
+            "pointer-events-none absolute left-0.5 top-1/2 size-5 -translate-y-1/2 rounded-full bg-white shadow-sm transition-transform duration-200 ease-out",
+            checked ? "translate-x-5" : "translate-x-0"
           )}
         />
       </button>
