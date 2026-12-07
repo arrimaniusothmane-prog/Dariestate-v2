@@ -14,7 +14,16 @@ export async function createDemande(input: {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
-  if (!res.ok) throw new Error("Erreur lors de l'envoi de la demande.");
+  if (!res.ok) {
+    let message = "Erreur lors de l'envoi de la demande.";
+    try {
+      const body = (await res.json()) as { error?: string };
+      if (body?.error) message = body.error;
+    } catch {
+      // Keep default message.
+    }
+    throw new Error(message);
+  }
   return res.json();
 }
 
