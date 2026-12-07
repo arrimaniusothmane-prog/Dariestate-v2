@@ -16,6 +16,27 @@ import {
   ShieldCheck,
   Factory,
   Flame,
+  Waves,
+  Trees,
+  Snowflake,
+  Car,
+  ArrowUpDown,
+  Sofa,
+  Wifi,
+  DoorOpen,
+  Dumbbell,
+  WashingMachine,
+  Sun,
+  Droplets,
+  Zap,
+  Fan,
+  Camera,
+  Hammer,
+  CookingPot,
+  LandPlot,
+  Route,
+  Warehouse,
+  type LucideIcon,
 } from "lucide-react";
 import type { Property } from "@/types";
 import { formatPrice } from "@/lib/utils";
@@ -26,6 +47,39 @@ import { RequestVisitModal } from "@/components/modals/request-visit-modal";
 import { MakeOfferModal } from "@/components/modals/make-offer-modal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+
+function amenityIcon(label: string): LucideIcon {
+  const l = label.toLowerCase();
+
+  if (l.includes("piscine")) return Waves;
+  if (l.includes("jardin") || l.includes("arbor")) return Trees;
+  if (l.includes("sécurité") || l.includes("securite") || l.includes("gardien")) return ShieldCheck;
+  if (l.includes("vidéo") || l.includes("video") || l.includes("surveillance")) return Camera;
+  if (l.includes("climatisation")) return Snowflake;
+  if (l.includes("chauffage") || l.includes("cheminée") || l.includes("cheminee")) return Flame;
+  if (l.includes("domotique")) return Zap;
+  if (l.includes("garage") || l.includes("parking")) return Car;
+  if (l.includes("ascenseur")) return ArrowUpDown;
+  if (l.includes("meubl")) return Sofa;
+  if (l.includes("fibre") || l.includes("internet") || l.includes("wifi")) return Wifi;
+  if (l.includes("interphone")) return DoorOpen;
+  if (l.includes("sport") || l.includes("fitness") || l.includes("gym")) return Dumbbell;
+  if (l.includes("buanderie") || l.includes("laverie")) return WashingMachine;
+  if (l.includes("vue mer") || l.includes("plage")) return Waves;
+  if (l.includes("terrasse") || l.includes("soleil") || l.includes("climat favorable")) return Sun;
+  if (l.includes("eau")) return Droplets;
+  if (l.includes("triphas") || l.includes("électrique") || l.includes("electrique")) return Zap;
+  if (l.includes("ventilation")) return Fan;
+  if (l.includes("artisanat")) return Hammer;
+  if (l.includes("cuisine")) return CookingPot;
+  if (l.includes("façade") || l.includes("facade") || l.includes("plafond") || l.includes("vitré") || l.includes("vitre")) return Warehouse;
+  if (l.includes("route") || l.includes("accès") || l.includes("acces")) return Route;
+  if (l.includes("terrain") || l.includes("viabilisation") || l.includes("zone")) return LandPlot;
+  if (l.includes("salon") || l.includes("riad")) return Sofa;
+  if (l.includes("store")) return Sun;
+
+  return Check;
+}
 
 export function PropertyDetail({ property }: { property: Property }) {
   const [contactOpen, setContactOpen] = useState(false);
@@ -121,15 +175,21 @@ export function PropertyDetail({ property }: { property: Property }) {
           {/* Amenities */}
           <section className="mt-8">
             <h2 className="font-display text-xl font-semibold">Équipements</h2>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {property.amenities.map((a) => (
-                <span
-                  key={a}
-                  className="rounded-full border border-border bg-card px-3.5 py-1.5 text-sm"
-                >
-                  {a}
-                </span>
-              ))}
+            <div className="mt-4 grid gap-2 sm:grid-cols-2">
+              {property.amenities.map((a) => {
+                const Icon = amenityIcon(a);
+                return (
+                  <div
+                    key={a}
+                    className="flex items-center gap-3 rounded-xl border border-border/60 bg-card px-3.5 py-3 text-sm"
+                  >
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sand text-gold-strong">
+                      <Icon className="size-4" />
+                    </span>
+                    <span className="text-foreground/90">{a}</span>
+                  </div>
+                );
+              })}
             </div>
           </section>
 
