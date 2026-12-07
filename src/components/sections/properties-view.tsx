@@ -10,6 +10,13 @@ import {
   X,
   MapPin,
   ChevronDown,
+  Sofa,
+  Car,
+  Waves,
+  Trees,
+  Sun,
+  Building2,
+  type LucideIcon,
 } from "lucide-react";
 import type { PropertyCategory, PropertyFilters } from "@/types";
 import { PropertyCategory as Category } from "@/types";
@@ -207,12 +214,12 @@ export function PropertiesView({
       {/* Features */}
       <FilterSection title="Équipements">
         <div className="space-y-2.5">
-          <Toggle label="Meublé" checked={!!filters.isFurnished} onChange={(v) => updateFilters({ isFurnished: v || undefined })} />
-          <Toggle label="Parking" checked={!!filters.hasParking} onChange={(v) => updateFilters({ hasParking: v || undefined })} />
-          <Toggle label="Piscine" checked={!!filters.hasPool} onChange={(v) => updateFilters({ hasPool: v || undefined })} />
-          <Toggle label="Jardin" checked={!!filters.hasGarden} onChange={(v) => updateFilters({ hasGarden: v || undefined })} />
-          <Toggle label="Terrasse" checked={!!filters.hasTerrace} onChange={(v) => updateFilters({ hasTerrace: v || undefined })} />
-          <Toggle label="Nouveau programme" checked={!!filters.isNewConstruction} onChange={(v) => updateFilters({ isNewConstruction: v || undefined })} />
+          <Toggle icon={Sofa} label="Meublé" checked={!!filters.isFurnished} onChange={(v) => updateFilters({ isFurnished: v || undefined })} />
+          <Toggle icon={Car} label="Parking" checked={!!filters.hasParking} onChange={(v) => updateFilters({ hasParking: v || undefined })} />
+          <Toggle icon={Waves} label="Piscine" checked={!!filters.hasPool} onChange={(v) => updateFilters({ hasPool: v || undefined })} />
+          <Toggle icon={Trees} label="Jardin" checked={!!filters.hasGarden} onChange={(v) => updateFilters({ hasGarden: v || undefined })} />
+          <Toggle icon={Sun} label="Terrasse" checked={!!filters.hasTerrace} onChange={(v) => updateFilters({ hasTerrace: v || undefined })} />
+          <Toggle icon={Building2} label="Nouveau programme" checked={!!filters.isNewConstruction} onChange={(v) => updateFilters({ isNewConstruction: v || undefined })} />
         </div>
       </FilterSection>
 
@@ -488,19 +495,31 @@ function Toggle({
   label,
   checked,
   onChange,
+  icon: Icon,
 }: {
   label: string;
   checked: boolean;
   onChange: (v: boolean) => void;
+  icon?: LucideIcon;
 }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between">
-      <span className="text-sm">{label}</span>
+    <label className="flex cursor-pointer items-center justify-between gap-3">
+      <span className="flex items-center gap-2.5 text-sm">
+        {Icon && (
+          <Icon
+            className={cn(
+              "size-4 shrink-0",
+              checked ? "text-gold-strong" : "text-muted-foreground"
+            )}
+          />
+        )}
+        {label}
+      </span>
       <button
         type="button"
         onClick={() => onChange(!checked)}
         className={cn(
-          "relative h-6 w-11 rounded-full transition-colors",
+          "relative h-6 w-11 shrink-0 rounded-full transition-colors",
           checked ? "bg-gold" : "bg-muted"
         )}
         role="switch"
