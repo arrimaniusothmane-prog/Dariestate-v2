@@ -14,8 +14,12 @@ import { readUsers } from "./db";
 import { listLeads, listOffers, listVisits } from "./marketplace";
 import { listProperties } from "./properties";
 
-const DB_DIR = path.join(process.cwd(), "data");
-const DB_FILE = path.join(DB_DIR, "transactions.json");
+const DEFAULT_DB_DIR = path.join(process.cwd(), "data");
+const RUNTIME_DB_DIR = process.env.VERCEL
+  ? path.join("/tmp", "darestimate-data")
+  : DEFAULT_DB_DIR;
+const DB_FILE = path.join(RUNTIME_DB_DIR, "transactions.json");
+const BUNDLED_DB_FILE = path.join(DEFAULT_DB_DIR, "transactions.json");
 
 interface TxnDb {
   transactions: Transaction[];
@@ -31,7 +35,18 @@ function seed(): TxnDb {
 
 function ensureDb(): void {
   if (existsSync(DB_FILE)) return;
-  mkdirSync(DB_DIR, { recursive: true });
+  mkdirSync(RUNTIME_DB_DIR, { recursive: true });
+
+  if (BUNDLED_DB_FILE !== DB_FILE && existsSync(BUNDLED_DB_FILE)) {
+    try {
+      const raw = readFileSync(BUNDLED_DB_FILE, "utf8");
+      writeFileSync(DB_FILE, raw, "utf8");
+      return;
+    } catch {
+      // fall through to seed
+    }
+  }
+
   writeFileSync(DB_FILE, JSON.stringify(seed(), null, 2), "utf8");
 }
 
@@ -45,14 +60,22 @@ function readDb(): TxnDb {
     };
   } catch {
     const data = seed();
-    writeFileSync(DB_FILE, JSON.stringify(data, null, 2), "utf8");
+    try {
+      writeFileSync(DB_FILE, JSON.stringify(data, null, 2), "utf8");
+    } catch {
+      // Read-only environment: return seed without persisting.
+    }
     return data;
   }
 }
 
 function writeDb(db: TxnDb): void {
-  mkdirSync(DB_DIR, { recursive: true });
-  writeFileSync(DB_FILE, JSON.stringify(db, null, 2), "utf8");
+  try {
+    mkdirSync(RUNTIME_DB_DIR, { recursive: true });
+    writeFileSync(DB_FILE, JSON.stringify(db, null, 2), "utf8");
+  } catch (err) {
+    console.error("[transactions] Failed to persist transactions db:", err);
+  }
 }
 
 export function listTransactions(): Transaction[] {

@@ -31,8 +31,12 @@ if (
 
 export type ServerUser = User & { password: string };
 
-const DB_DIR = path.join(process.cwd(), "data");
-const DB_FILE = path.join(DB_DIR, "users.json");
+const DEFAULT_DB_DIR = path.join(process.cwd(), "data");
+const RUNTIME_DB_DIR = process.env.VERCEL
+  ? path.join("/tmp", "darestimate-data")
+  : DEFAULT_DB_DIR;
+const DB_FILE = path.join(RUNTIME_DB_DIR, "users.json");
+const BUNDLED_DB_FILE = path.join(DEFAULT_DB_DIR, "users.json");
 
 const extraSeed: ServerUser[] = [
   {
@@ -106,25 +110,44 @@ function seed(): ServerUser[] {
 
 function ensureDb(): void {
   if (existsSync(DB_FILE)) return;
-  mkdirSync(DB_DIR, { recursive: true });
+  mkdirSync(RUNTIME_DB_DIR, { recursive: true });
+
+  if (BUNDLED_DB_FILE !== DB_FILE && existsSync(BUNDLED_DB_FILE)) {
+    try {
+      const raw = readFileSync(BUNDLED_DB_FILE, "utf8");
+      writeFileSync(DB_FILE, raw, "utf8");
+      return;
+    } catch {
+      // fall through to seed
+    }
+  }
+
   writeFileSync(DB_FILE, JSON.stringify(seed(), null, 2), "utf8");
 }
 
 export function readUsers(): ServerUser[] {
   ensureDb();
-  const raw = readFileSync(DB_FILE, "utf8");
   try {
+    const raw = readFileSync(DB_FILE, "utf8");
     return JSON.parse(raw) as ServerUser[];
   } catch {
     const users = seed();
-    writeFileSync(DB_FILE, JSON.stringify(users, null, 2), "utf8");
+    try {
+      writeFileSync(DB_FILE, JSON.stringify(users, null, 2), "utf8");
+    } catch {
+      // Read-only environment: return seed without persisting.
+    }
     return users;
   }
 }
 
 export function writeUsers(users: ServerUser[]): void {
-  mkdirSync(DB_DIR, { recursive: true });
-  writeFileSync(DB_FILE, JSON.stringify(users, null, 2), "utf8");
+  try {
+    mkdirSync(RUNTIME_DB_DIR, { recursive: true });
+    writeFileSync(DB_FILE, JSON.stringify(users, null, 2), "utf8");
+  } catch (err) {
+    console.error("[db] Failed to persist users db:", err);
+  }
 }
 
 export function toPublicUser(user: ServerUser): User {

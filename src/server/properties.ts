@@ -12,29 +12,53 @@ import { mockProperties } from "../data/properties";
 import { readUsers, toPublicUser } from "./db";
 import { slugify } from "../lib/utils";
 
-const DB_DIR = path.join(process.cwd(), "data");
-const DB_FILE = path.join(DB_DIR, "properties.json");
+const DEFAULT_DB_DIR = path.join(process.cwd(), "data");
+const RUNTIME_DB_DIR = process.env.VERCEL
+  ? path.join("/tmp", "darestimate-data")
+  : DEFAULT_DB_DIR;
+const DB_FILE = path.join(RUNTIME_DB_DIR, "properties.json");
+const BUNDLED_DB_FILE = path.join(DEFAULT_DB_DIR, "properties.json");
 
 function ensureDb(): void {
   if (existsSync(DB_FILE)) return;
-  mkdirSync(DB_DIR, { recursive: true });
+  mkdirSync(RUNTIME_DB_DIR, { recursive: true });
+
+  if (BUNDLED_DB_FILE !== DB_FILE && existsSync(BUNDLED_DB_FILE)) {
+    try {
+      const raw = readFileSync(BUNDLED_DB_FILE, "utf8");
+      writeFileSync(DB_FILE, raw, "utf8");
+      return;
+    } catch {
+      // fall through to seed
+    }
+  }
+
   writeFileSync(DB_FILE, JSON.stringify(mockProperties, null, 2), "utf8");
 }
 
 export function readProperties(): Property[] {
   ensureDb();
-  const raw = readFileSync(DB_FILE, "utf8");
   try {
+    const raw = readFileSync(DB_FILE, "utf8");
     return JSON.parse(raw) as Property[];
   } catch {
-    writeFileSync(DB_FILE, JSON.stringify(mockProperties, null, 2), "utf8");
-    return [...mockProperties];
+    const data = [...mockProperties];
+    try {
+      writeFileSync(DB_FILE, JSON.stringify(data, null, 2), "utf8");
+    } catch {
+      // Read-only environment: return seed without persisting.
+    }
+    return data;
   }
 }
 
 export function writeProperties(properties: Property[]): void {
-  mkdirSync(DB_DIR, { recursive: true });
-  writeFileSync(DB_FILE, JSON.stringify(properties, null, 2), "utf8");
+  try {
+    mkdirSync(RUNTIME_DB_DIR, { recursive: true });
+    writeFileSync(DB_FILE, JSON.stringify(properties, null, 2), "utf8");
+  } catch (err) {
+    console.error("[properties] Failed to persist properties db:", err);
+  }
 }
 
 function sellerMap(): Map<string, User> {

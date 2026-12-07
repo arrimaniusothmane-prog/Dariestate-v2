@@ -10,8 +10,12 @@ import {
 } from "../types";
 import { mockLeads, mockOffers, mockVisits } from "../data/properties";
 
-const DB_DIR = path.join(process.cwd(), "data");
-const DB_FILE = path.join(DB_DIR, "marketplace.json");
+const DEFAULT_DB_DIR = path.join(process.cwd(), "data");
+const RUNTIME_DB_DIR = process.env.VERCEL
+  ? path.join("/tmp", "darestimate-data")
+  : DEFAULT_DB_DIR;
+const DB_FILE = path.join(RUNTIME_DB_DIR, "marketplace.json");
+const BUNDLED_DB_FILE = path.join(DEFAULT_DB_DIR, "marketplace.json");
 
 interface MarketplaceDb {
   leads: Lead[];
@@ -33,14 +37,39 @@ function seed(): MarketplaceDb {
 
 function ensureDb(): void {
   if (existsSync(DB_FILE)) return;
-  mkdirSync(DB_DIR, { recursive: true });
+  mkdirSync(RUNTIME_DB_DIR, { recursive: true });
+
+  if (BUNDLED_DB_FILE !== DB_FILE && existsSync(BUNDLED_DB_FILE)) {
+    try {
+      const raw = readFileSync(BUNDLED_DB_FILE, "utf8");
+      const parsed = JSON.parse(raw) as MarketplaceDb;
+      writeFileSync(
+        DB_FILE,
+        JSON.stringify(
+          {
+            leads: parsed.leads ?? [],
+            visits: parsed.visits ?? [],
+            offers: parsed.offers ?? [],
+            favoritesByUser: parsed.favoritesByUser ?? {},
+          },
+          null,
+          2
+        ),
+        "utf8"
+      );
+      return;
+    } catch {
+      // fall through to seed
+    }
+  }
+
   writeFileSync(DB_FILE, JSON.stringify(seed(), null, 2), "utf8");
 }
 
 function readDb(): MarketplaceDb {
   ensureDb();
-  const raw = readFileSync(DB_FILE, "utf8");
   try {
+    const raw = readFileSync(DB_FILE, "utf8");
     const parsed = JSON.parse(raw) as MarketplaceDb;
     return {
       leads: parsed.leads ?? [],
@@ -50,14 +79,23 @@ function readDb(): MarketplaceDb {
     };
   } catch {
     const data = seed();
-    writeFileSync(DB_FILE, JSON.stringify(data, null, 2), "utf8");
+    try {
+      writeFileSync(DB_FILE, JSON.stringify(data, null, 2), "utf8");
+    } catch {
+      // Read-only environment: return seed without persisting.
+    }
     return data;
   }
 }
 
 function writeDb(db: MarketplaceDb): void {
-  mkdirSync(DB_DIR, { recursive: true });
-  writeFileSync(DB_FILE, JSON.stringify(db, null, 2), "utf8");
+  try {
+    mkdirSync(RUNTIME_DB_DIR, { recursive: true });
+    writeFileSync(DB_FILE, JSON.stringify(db, null, 2), "utf8");
+  } catch (err) {
+    // Persistence can fail on read-only/serverless filesystems.
+    console.error("[marketplace] Failed to persist marketplace db:", err);
+  }
 }
 
 export function listLeads(): Lead[] {
